@@ -8,6 +8,14 @@
       "environment": {
         "API_KEY": "{env:TESTSPRITE_API_KEY}"
       }
+    },
+    "teamflow": {
+      "type": "local",
+      "command": [
+        "bun",
+        "taskChecker/packages/mcp-server/src/index.ts"
+      ],
+      "enabled": true
     }
   },
   "permission": {
@@ -26,6 +34,9 @@
     "bash": {
       "git add *.env*": "deny",
       "git add *.env.example": "allow"
+    },
+    "teamflow": {
+      "*": "allow"
     }
   }
 }
