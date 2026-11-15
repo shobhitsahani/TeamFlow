@@ -4,27 +4,34 @@ export interface ClientConfig {
   orgId: string;
 }
 
+function isUnset(val: string | undefined): boolean {
+  if (!val) return true;
+  const trimmed = val.trim();
+  return trimmed === "" || trimmed.startsWith("{env:");
+}
+
 export function loadConfig(): ClientConfig {
-  const apiUrl = process.env.TEAMFLOW_API_URL || "http://localhost:4002";
+  const rawApiUrl = process.env.TEAMFLOW_API_URL;
+  const apiUrl = isUnset(rawApiUrl) ? "http://localhost:4002" : rawApiUrl!.trim();
   const apiKey = process.env.TEAMFLOW_API_KEY;
   const orgId = process.env.TEAMFLOW_ORG_ID;
 
   const missing: string[] = [];
-  if (!apiKey) missing.push("TEAMFLOW_API_KEY");
-  if (!orgId) missing.push("TEAMFLOW_ORG_ID");
+  if (isUnset(apiKey)) missing.push("TEAMFLOW_API_KEY");
+  if (isUnset(orgId)) missing.push("TEAMFLOW_ORG_ID");
 
   if (missing.length > 0) {
     console.error(
-      `[TeamFlow MCP Error] Missing required environment variable(s): ${missing.join(", ")}.\n` +
-      `Define them in your environment or via the "environment" block in opencode.json.`
+      `[TeamFlow MCP Error] Missing or unresolved environment variable(s): ${missing.join(", ")}.\n` +
+      `Ensure real values are exported in your environment and not left empty or as literal "{env:...}" templates.`
     );
     process.exit(1);
   }
 
   return {
     apiUrl: apiUrl.replace(/\/+$/, ""),
-    apiKey: apiKey!,
-    orgId: orgId!,
+    apiKey: apiKey!.trim(),
+    orgId: orgId!.trim(),
   };
 }
 
@@ -81,8 +88,7 @@ export class TeamFlowClient {
     return (await response.json()) as T;
   }
 
-  async listProjects(orgId?: string): Promise<ProjectSummary[]> {
-    const targetOrgId = orgId || this.config.orgId;
+  async listProjects(): Promise<ProjectSummary[]> {
     const data = await this.request<{
       projects: Array<{
         id: string;
@@ -93,7 +99,7 @@ export class TeamFlowClient {
         createdAt: string;
         deletedAt: string | null;
       }>;
-    }>(`/v1/orgs/${targetOrgId}/projects`);
+    }>(`/v1/orgs/${this.config.orgId}/projects`);
 
     return data.projects.map((p) => ({
       id: p.id,

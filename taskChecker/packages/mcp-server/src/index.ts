@@ -32,16 +32,10 @@ server.tool(
 server.tool(
   "list_projects",
   "List all active projects in the current TeamFlow organization.",
-  {
-    orgId: z
-      .string()
-      .uuid()
-      .optional()
-      .describe("Optional organization UUID. Defaults to configured workspace orgId."),
-  },
-  async ({ orgId }) => {
+  {},
+  async () => {
     try {
-      const projects = await client.listProjects(orgId);
+      const projects = await client.listProjects();
       return {
         content: [
           {
