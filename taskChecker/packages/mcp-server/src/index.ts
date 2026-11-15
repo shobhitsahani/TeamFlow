@@ -1,6 +1,10 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
+import { loadConfig, TeamFlowClient } from "./client.js";
+
+const config = loadConfig();
+const client = new TeamFlowClient(config);
 
 const server = new McpServer({
   name: "teamflow-mcp",
@@ -22,6 +26,41 @@ server.tool(
         },
       ],
     };
+  }
+);
+
+server.tool(
+  "list_projects",
+  "List all active projects in the current TeamFlow organization.",
+  {
+    orgId: z
+      .string()
+      .uuid()
+      .optional()
+      .describe("Optional organization UUID. Defaults to configured workspace orgId."),
+  },
+  async ({ orgId }) => {
+    try {
+      const projects = await client.listProjects(orgId);
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify(projects, null, 2),
+          },
+        ],
+      };
+    } catch (err) {
+      return {
+        content: [
+          {
+            type: "text",
+            text: `Failed to list projects: ${(err as Error).message}`,
+          },
+        ],
+        isError: true,
+      };
+    }
   }
 );
 
