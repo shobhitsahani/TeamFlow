@@ -35,8 +35,6 @@
       "git add *.env*": "deny",
       "git add *.env.example": "allow"
     },
-    "teamflow": {
-      "*": "allow"
-    }
+    "teamflow_*": "allow"
   }
 }
