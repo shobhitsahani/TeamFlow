@@ -47,6 +47,7 @@ testsprite_tests/
 .opencode/skills/
 
 .worktrees/
+.vercel/
 
 # Python
 *.py
