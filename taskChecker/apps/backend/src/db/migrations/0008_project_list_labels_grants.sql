@@ -4,4 +4,7 @@
 -- "permission denied for table project_list_labels" (HTTP 500 on
 -- GET/PUT /v1/projects/:id/lists). GRANTs apply immediately; no restart needed.
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON project_list_labels TO teamflow;
+DO $$ BEGIN
+  GRANT SELECT, INSERT, UPDATE, DELETE ON project_list_labels TO teamflow;
+EXCEPTION WHEN insufficient_privilege OR undefined_object THEN NULL;
+END $$;

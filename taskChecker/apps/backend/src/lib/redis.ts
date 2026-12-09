@@ -14,7 +14,7 @@ export function redis(): Redis {
     _redis = new Redis(config().redisUrl, {
       maxRetriesPerRequest: 2,
       lazyConnect: true,
-      connectTimeout: 1000,
+      connectTimeout: 5000,
       // Commands issued while disconnected reject IMMEDIATELY (no offline buffering),
       // so cache/rate-limit/pub-sub callers hit their documented in-memory fallbacks
       // within milliseconds instead of hanging on a dead connection (docs §7). Every
@@ -65,7 +65,7 @@ export async function redisHealthy(): Promise<boolean> {
   try {
     probe = new Redis(config().redisUrl, {
       maxRetriesPerRequest: 1,
-      connectTimeout: 1000,
+      connectTimeout: 5000,
       enableOfflineQueue: true,
       lazyConnect: false,
       retryStrategy: () => null,

@@ -4,5 +4,8 @@
 -- which is why project_list_labels (0007) denied the app role until 0008
 -- granted it explicitly. Default privileges make every future
 -- migration-created table usable by the app role immediately.
-ALTER DEFAULT PRIVILEGES IN SCHEMA public
-  GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO teamflow;
+DO $$ BEGIN
+  ALTER DEFAULT PRIVILEGES IN SCHEMA public
+    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO teamflow;
+EXCEPTION WHEN insufficient_privilege OR undefined_object THEN NULL;
+END $$;

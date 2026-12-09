@@ -10,6 +10,7 @@ COPY taskChecker/apps/docs/package.json ./apps/docs/package.json
 COPY taskChecker/packages/ui/package.json ./packages/ui/package.json
 COPY taskChecker/packages/eslint-config/package.json ./packages/eslint-config/package.json
 COPY taskChecker/packages/typescript-config/package.json ./packages/typescript-config/package.json
+COPY taskChecker/packages/mcp-server/package.json ./packages/mcp-server/package.json
 RUN bun install
 COPY taskChecker/ ./
 WORKDIR /app/taskChecker/apps/backend

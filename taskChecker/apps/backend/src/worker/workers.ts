@@ -181,7 +181,12 @@ export function startWorkers(): Worker[] {
           return; // unknown job type — ack and move on
       }
     },
-    { connection: blockingRedis(), concurrency: 10 },
+    {
+      connection: blockingRedis(),
+      concurrency: 10,
+      drainDelay: config().workerDrainDelaySec,
+      stalledInterval: config().workerStalledIntervalMs,
+    },
   );
   worker.on("failed", (job, err) => {
     log.error("worker job failed", {

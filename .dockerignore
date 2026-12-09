@@ -7,3 +7,17 @@ taskChecker/.turbo
 .turbo
 temp_extract
 *.tmp.mjs
+.env
+.env.*
+taskChecker/**/.env
+taskChecker/**/.env.*
+!.env.example
+!taskChecker/**/.env.example
+.vercel
+taskChecker/**/.vercel
+taskChecker/apps/frontend/.next
+taskChecker/apps/docs/.next
+taskChecker/apps/frontend/testsprite_tests
+taskChecker/apps/frontend/*.log
+taskChecker/apps/backend/*.log
+.worktrees

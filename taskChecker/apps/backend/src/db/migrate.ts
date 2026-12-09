@@ -8,11 +8,18 @@ import { fileURLToPath } from "node:url";
 import { config } from "../config.js";
 import { log } from "../lib/log.js";
 import postgres from "postgres";
+import { pgSslOption } from "./ssl.js";
 
 async function main() {
   // Run as the bootstrap superuser — tables and SECURITY DEFINER functions must
   // be owned by a role that RLS cannot constrain (the app role is NOSUPERUSER).
-  const sql = postgres(config().migrateDatabaseUrl, { prepare: false, max: 1 });
+  const migrateUrl = config().migrateDatabaseUrl;
+  const ssl = pgSslOption(migrateUrl);
+  const sql = postgres(migrateUrl, {
+    prepare: false,
+    max: 1,
+    ...(ssl ? { ssl } : {}),
+  });
   const dir = fileURLToPath(new URL("./migrations", import.meta.url));
   const files = readdirSync(dir)
     .filter((f) => f.endsWith(".sql"))

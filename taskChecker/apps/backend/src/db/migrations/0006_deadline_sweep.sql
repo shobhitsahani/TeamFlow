@@ -37,4 +37,7 @@ AS $$
 $$;
 
 REVOKE ALL ON FUNCTION sweep_overdue_tasks(integer) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION sweep_overdue_tasks(integer) TO teamflow;
+DO $$ BEGIN
+  GRANT EXECUTE ON FUNCTION sweep_overdue_tasks(integer) TO teamflow;
+EXCEPTION WHEN insufficient_privilege OR undefined_object THEN NULL;
+END $$;

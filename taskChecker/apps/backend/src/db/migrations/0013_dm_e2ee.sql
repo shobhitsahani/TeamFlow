@@ -69,6 +69,9 @@ CREATE POLICY tenant_isolation ON dm_messages USING (
 );
 ALTER TABLE dm_messages FORCE ROW LEVEL SECURITY;
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON dm_keys TO teamflow;
-GRANT SELECT, INSERT, UPDATE, DELETE ON dm_conversations TO teamflow;
-GRANT SELECT, INSERT, UPDATE, DELETE ON dm_messages TO teamflow;
+DO $$ BEGIN
+  GRANT SELECT, INSERT, UPDATE, DELETE ON dm_keys TO teamflow;
+  GRANT SELECT, INSERT, UPDATE, DELETE ON dm_conversations TO teamflow;
+  GRANT SELECT, INSERT, UPDATE, DELETE ON dm_messages TO teamflow;
+EXCEPTION WHEN insufficient_privilege OR undefined_object THEN NULL;
+END $$;

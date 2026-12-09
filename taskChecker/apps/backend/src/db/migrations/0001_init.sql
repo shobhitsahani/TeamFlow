@@ -21,6 +21,7 @@ DO $$ BEGIN
   IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'teamflow') THEN
     CREATE ROLE teamflow LOGIN PASSWORD 'teamflow' NOSUPERUSER;
   END IF;
+EXCEPTION WHEN insufficient_privilege OR undefined_object THEN NULL;
 END $$;
 
 -- ---------------------------------------------------------------------------
@@ -327,7 +328,10 @@ END $$;
 -- Application runtime role (NON-superuser): required table privileges for the
 -- app itself. Tables are owned by the bootstrap superuser, so teamflow is fully
 -- RLS-subjected — every query is filtered by app.tenant_id.
-GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO teamflow;
+DO $$ BEGIN
+  GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO teamflow;
+EXCEPTION WHEN insufficient_privilege OR undefined_object THEN NULL;
+END $$;
 
 -- ---------------------------------------------------------------------------
 -- CONTROLLED RLS ESCAPE HATCHES (SECURITY DEFINER).
@@ -369,6 +373,9 @@ $$;
 REVOKE ALL ON FUNCTION lookup_invite_by_token(text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION lookup_api_key(text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION memberships_for_user(uuid) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION lookup_invite_by_token(text) TO teamflow;
-GRANT EXECUTE ON FUNCTION lookup_api_key(text) TO teamflow;
-GRANT EXECUTE ON FUNCTION memberships_for_user(uuid) TO teamflow;
+DO $$ BEGIN
+  GRANT EXECUTE ON FUNCTION lookup_invite_by_token(text) TO teamflow;
+  GRANT EXECUTE ON FUNCTION lookup_api_key(text) TO teamflow;
+  GRANT EXECUTE ON FUNCTION memberships_for_user(uuid) TO teamflow;
+EXCEPTION WHEN insufficient_privilege OR undefined_object THEN NULL;
+END $$;

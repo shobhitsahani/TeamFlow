@@ -27,6 +27,8 @@ export interface Config {
   /** Deadline sweep cadence (ms) — how often overdue tasks move to backlog. */
   deadlineSweepMs: number;
   webhookRetries: number;
+  workerDrainDelaySec: number;
+  workerStalledIntervalMs: number;
   logLevel: string;
   /** Supabase Auth outbound email (invite + verification delivery).
    * Optional: when unset, invites are manual-relay only (link + code
@@ -46,10 +48,19 @@ function need(name: string, fallback?: string): string {
   return v;
 }
 
-function configured(name: string, alias: string, fallback: string): string {
+function resolveEnvAlias(name: string, alias: string): string | undefined {
   const value = process.env[name];
   if (value && value !== `process.env.${alias}`) return value;
-  return need(alias, fallback);
+  const aliasValue = process.env[alias];
+  if (aliasValue && aliasValue !== `process.env.${alias}`) return aliasValue;
+  return undefined;
+}
+
+function positiveIntEnv(name: string, fallback: number): number {
+  const raw = process.env[name];
+  if (!raw) return fallback;
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : fallback;
 }
 
 const DEV_JWT_FALLBACK = "dev-only-change-me-at-least-32-chars-with-randomness";
@@ -105,13 +116,21 @@ export function loadConfig(): Config {
     // the env var to the project root (https://<ref>.supabase.co).
     log.warn("SUPABASE_URL ends in /auth/v1 — strip it to the project root (https://<ref>.supabase.co).");
   }
+  const explicitDbUrl = resolveEnvAlias("DATABASE_URL", "DATABASE_URL_4");
+  const databaseUrl = explicitDbUrl ?? "postgres://teamflow:teamflow@localhost:5432/teamflow";
+  const rawMigrateUrl = process.env.DATABASE_MIGRATE_URL;
+  const migrateDatabaseUrl =
+    rawMigrateUrl && rawMigrateUrl !== "process.env.DATABASE_URL_4"
+      ? rawMigrateUrl
+      : (explicitDbUrl ?? "postgres://postgres:postgres@localhost:5432/teamflow");
+  const isProd = nodeEnv === "production";
   return {
     port: Number(process.env.PORT ?? 4002),
     nodeEnv,
     // v0 project variables may be referenced through an indirection such as
     // process.env.DATABASE_URL_4; resolve that alias before connecting.
-    databaseUrl: configured("DATABASE_URL", "DATABASE_URL_4", "postgres://teamflow:teamflow@localhost:5432/teamflow"),
-    migrateDatabaseUrl: configured("DATABASE_MIGRATE_URL", "DATABASE_URL_4", "postgres://postgres:postgres@localhost:5432/teamflow"),
+    databaseUrl,
+    migrateDatabaseUrl,
     databaseReplicaUrl: process.env.DATABASE_REPLICA_URL,
     redisUrl: need("REDIS_URL", "redis://localhost:6379"),
     jwtSecret: resolveJwtSecret(nodeEnv),
@@ -126,6 +145,8 @@ export function loadConfig(): Config {
     frontendBaseUrl: (process.env.FRONTEND_BASE_URL ?? "http://localhost:4000").replace(/\/+$/, ""),
     deadlineSweepMs: Number(process.env.DEADLINE_SWEEP_MS ?? 5 * 60 * 1000),
     webhookRetries: Number(process.env.WORKER_WEBHOOK_RETRIES ?? 10),
+    workerDrainDelaySec: positiveIntEnv("WORKER_DRAIN_DELAY_SEC", isProd ? 30 : 5),
+    workerStalledIntervalMs: positiveIntEnv("WORKER_STALLED_INTERVAL_MS", isProd ? 120_000 : 30_000),
     logLevel: process.env.LOG_LEVEL ?? "info",
     supabaseUrl,
     supabaseServiceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY,

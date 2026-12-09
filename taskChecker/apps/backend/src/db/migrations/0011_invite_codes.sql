@@ -19,4 +19,7 @@ AS $$
 $$;
 
 REVOKE ALL ON FUNCTION lookup_invite_by_code(text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION lookup_invite_by_code(text) TO teamflow;
+DO $$ BEGIN
+  GRANT EXECUTE ON FUNCTION lookup_invite_by_code(text) TO teamflow;
+EXCEPTION WHEN insufficient_privilege OR undefined_object THEN NULL;
+END $$;

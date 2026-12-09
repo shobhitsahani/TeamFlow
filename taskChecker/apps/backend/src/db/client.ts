@@ -9,17 +9,20 @@ import { config } from "../config.js";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import * as schema from "./schema.js";
+import { pgSslOption } from "./ssl.js";
 
 // The app connects as a NON-superuser role so RLS is enforced (superusers bypass
 // row-level security). See docker-compose.yml + migrations. Tenant scoping is
 // additionally enforced in application queries (tenant_id filters).
 const dbUrl = config().databaseUrl;
+const ssl = pgSslOption(dbUrl);
 
 export const sql = postgres(dbUrl, {
   max: 20,
   idle_timeout: 20,
   connect_timeout: 5,
   prepare: false, // required when using drizzle with postgres-js
+  ...(ssl ? { ssl } : {}),
 });
 
 export const db = drizzle(sql, { schema });

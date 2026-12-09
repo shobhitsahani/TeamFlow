@@ -36,4 +36,7 @@ CREATE POLICY tenant_isolation ON chat_reactions USING (
 );
 ALTER TABLE chat_reactions FORCE ROW LEVEL SECURITY;
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON chat_reactions TO teamflow;
+DO $$ BEGIN
+  GRANT SELECT, INSERT, UPDATE, DELETE ON chat_reactions TO teamflow;
+EXCEPTION WHEN insufficient_privilege OR undefined_object THEN NULL;
+END $$;
